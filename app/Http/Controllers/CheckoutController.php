@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\User;
 use App\Services\CartService;
+use App\Services\InventoryService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -48,14 +49,11 @@ class CheckoutController extends Controller
             'items' => $items,
             'subtotal' => $cart->subtotal(),
             'messageFromCart' => $messageFromCart,
-            'stores' => [
-                'omoi-shibuya' => 'Omoi Bouquet 渋谷店（東京都渋谷区神南1-1-1）',
-                'omoi-nakameguro' => 'Omoi Bouquet 中目黒店（東京都目黒区上目黑2-2-2）',
-            ],
+            'stores' => Order::storeLabels(),
         ]);
     }
 
-    public function store(Request $request, CartService $cart): RedirectResponse
+    public function store(Request $request, CartService $cart, InventoryService $inventory): RedirectResponse
     {
         if ($cart->items()->isEmpty()) {
             return redirect()->route('cart.index')->with('error', 'カートが空です。');
@@ -76,7 +74,9 @@ class CheckoutController extends Controller
         $deliveryFee = $validated['fulfillment_type'] === 'delivery' ? 800 : 0;
         $total = $subtotal + $deliveryFee;
 
-        $order = DB::transaction(function () use ($request, $cart, $validated, $subtotal, $total) {
+        $order = DB::transaction(function () use ($request, $cart, $inventory, $validated, $subtotal, $total) {
+            $inventory->consumeLines($cart->items());
+
             $user = $request->user();
 
             if (! $user) {
@@ -93,6 +93,8 @@ class CheckoutController extends Controller
                 'user_id' => $user->id,
                 'order_number' => 'OM-'.now()->format('Ymd').'-'.strtoupper(str()->random(6)),
                 'status' => 'pending',
+                'stock_tracked' => true,
+                'stock_adjusted' => true,
                 'subtotal' => $subtotal,
                 'total' => $total,
                 'fulfillment_type' => $validated['fulfillment_type'],
@@ -101,7 +103,7 @@ class CheckoutController extends Controller
                 'recipient_name' => $validated['recipient_name'],
                 'recipient_phone' => $validated['recipient_phone'],
                 'delivery_address' => $validated['delivery_address'] ?? null,
-                'message_card' => $validated['message_card']
+                'message_card' => ($validated['message_card'] ?? null)
                     ?: ($cart->items()
                         ->filter(fn ($item) => $item->isMessageCard())
                         ->flatMap(fn ($item) => $item->messageTexts())

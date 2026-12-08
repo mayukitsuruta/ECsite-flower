@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
 class Flower extends Model
@@ -41,6 +42,11 @@ class Flower extends Model
                 $flower->slug = Str::slug($flower->name);
             }
         });
+    }
+
+    public function receipts(): HasMany
+    {
+        return $this->hasMany(StockReceipt::class);
     }
 
     public function scopeActive(Builder $query): Builder

@@ -12,6 +12,8 @@ class Order extends Model
         'user_id',
         'order_number',
         'status',
+        'stock_tracked',
+        'stock_adjusted',
         'subtotal',
         'total',
         'fulfillment_type',
@@ -28,6 +30,8 @@ class Order extends Model
     {
         return [
             'pickup_at' => 'datetime',
+            'stock_tracked' => 'boolean',
+            'stock_adjusted' => 'boolean',
         ];
     }
 
@@ -49,6 +53,14 @@ class Order extends Model
             'ready' => '店舗受取可能',
             'completed' => '完了',
             'cancelled' => 'キャンセル',
+        ];
+    }
+
+    public static function storeLabels(): array
+    {
+        return [
+            'omoi-shibuya' => 'Omoi Bouquet 渋谷店（東京都渋谷区神南1-1-1）',
+            'omoi-nakameguro' => 'Omoi Bouquet 中目黒店（東京都目黒区上目黑2-2-2）',
         ];
     }
 }

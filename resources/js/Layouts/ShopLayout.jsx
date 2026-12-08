@@ -72,6 +72,14 @@ export default function ShopLayout({
                     )}
 
                     <nav className="flex shrink-0 items-center gap-1 text-sm sm:gap-3">
+                        {auth.user?.is_admin && (
+                            <Link
+                                href={route("admin.dashboard")}
+                                className="rounded-full bg-stone-900 px-3 py-1.5 text-xs text-white transition hover:bg-stone-700"
+                            >
+                                管理
+                            </Link>
+                        )}
                         <NavLink
                             href={route("bouquet.builder")}
                             home={home}

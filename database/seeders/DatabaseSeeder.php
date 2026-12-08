@@ -21,5 +21,7 @@ class DatabaseSeeder extends Seeder
             'name' => 'デモユーザー',
             'email' => 'demo@omoibouquet.jp',
         ]);
+
+        $this->call(AdminUserSeeder::class);
     }
 }
